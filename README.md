@@ -49,6 +49,9 @@ Enough to move one team off Taiga.
 - Cards: a number (#123), title, text, people, labels, sub-tasks, a due date,
   files and comments. One attached picture can show on the card. A card past its date turns red, and a red dot on each person's picture
   counts their late cards.
+- Each sub-task has a status, picked from the board's columns. A sub-task in a done column
+  counts as done.
+- The search box hides the cards that do not match while you type.
 - `app.py overdue WORKSPACE-ID` prints the late cards by person, ready to post to a chat.
 - With `LANES_WEBHOOK_URL` and `LANES_WEBHOOK_SECRET` set, lanes posts that list to a chat
   webhook at 09:00 on weekdays (local time; set `TZ`). `LANES_WEBHOOK_HOUR` moves the hour and

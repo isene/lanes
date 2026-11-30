@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 (2026-11-30)
+
+- A sub-task has a status: one of the board's columns, picked from a list on the card.
+  A sub-task in a done column counts as done.
+- The search box hides the cards that do not match while you type, with no need for Enter.
+
 ## 0.16.0 (2026-11-27)
 
 - A town may take a card as one of several kinds, such as an RfC or a deviation. The admin types them

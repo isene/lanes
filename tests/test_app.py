@@ -177,9 +177,21 @@ def test_sub_tasks_show_open_ones_and_a_count():
     for t in ("Find a tool", "Test restore"):
         post(eva, f"/card/{cid}/subtasks/new", title=t)
     sid = q("SELECT id FROM subtasks WHERE title = 'Find a tool'")[0][0]
-    post(eva, f"/subtask/{sid}", done="1")
+    cols = q("SELECT id, done FROM columns WHERE board_id = ? ORDER BY pos", bid)
+    done = next(c[0] for c in cols if c[1])
+    assert post(eva, f"/subtask/{sid}", column="999").status_code == 400  # not a column of this board
+    post(eva, f"/subtask/{sid}", column=cols[1][0])  # a status between: still open
+    assert tuple(q("SELECT column_id, done FROM subtasks WHERE id = ?", sid)[0]) == (cols[1][0], 0)
+    post(eva, f"/subtask/{sid}", column=done)
     page = eva.get(f"/b/{bid}").data.decode()
     assert "1/2" in page and "Test restore" in page and "Find a tool" not in page
+    page = eva.get(f"/b/{bid}?card={cid}").data.decode()
+    assert f'<option value="{done}" selected>' in page and f'class="status col-{done}"' in page
+    # The search box's text: each card's number and text, for members only
+    text = eva.get(f"/b/{bid}/text").get_json()
+    assert text[str(cid)][1].startswith("backup")
+    stranger, _ = user("sam@example.com", "Sam")
+    assert stranger.get(f"/b/{bid}/text").status_code in (403, 404)
 
 
 def taiga_export():

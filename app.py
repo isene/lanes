@@ -37,7 +37,7 @@ from markupsafe import Markup, escape
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
-__version__ = "0.16.0"
+__version__ = "0.17.0"
 
 ROOT = Path(__file__).resolve().parent
 
@@ -202,6 +202,7 @@ def init_db() -> None:
             ("cards", "town_state", "TEXT"),
             ("workspaces", "town_links", "TEXT NOT NULL DEFAULT ''"),  # links on each card
             ("workspaces", "town_kinds", "TEXT NOT NULL DEFAULT ''"),  # what a card may become there
+            ("subtasks", "column_id", "INTEGER"),  # the sub-task's status: a column of its board
         ):
             if col not in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
                 con.execute(f"ALTER TABLE {table} ADD COLUMN {col} {kind}")
@@ -812,6 +813,14 @@ def board_version(bid):
     return Response(str(get_board(bid)["version"]), mimetype="text/plain")
 
 
+@app.route("/b/<int:bid>/text")
+def board_text(bid):
+    """Each card's number and text, for the search box that hides cards as one types. Asked once per page."""
+    get_board(bid)
+    rows = db().execute("SELECT id, ref, title, body FROM cards WHERE board_id = ?", (bid,))
+    return {r["id"]: [str(r["ref"]), f"{r['title']}\n{r['body']}".lower()] for r in rows}
+
+
 @app.route("/tint/<colour>.css")
 def tint(colour: str):
     """The top bar's colour as a style sheet. The page's security header lets no style attribute through,
@@ -917,8 +926,9 @@ def archived(b: sqlite3.Row) -> tuple:
 
 
 def matches(c: dict, q: str) -> bool:
-    q = q.lower().lstrip("#")
-    return q in c["title"].lower() or q in c["body"].lower() or q == str(c["ref"])
+    """Every word typed is in the title or the text, or the search is the card's number."""
+    q, text = q.lower().lstrip("#"), f"{c['title']}\n{c['body']}".lower()
+    return all(w in text for w in q.split()) or q == str(c["ref"])
 
 
 @app.route("/b/<int:bid>")
@@ -1111,6 +1121,7 @@ def edit_column(pid):
             con.execute(
                 "UPDATE cards SET done_at = ? WHERE column_id = ?", (now() if done else None, pid)
             )
+            con.execute("UPDATE subtasks SET done = ? WHERE column_id = ?", (done, pid))
     bump(con, col["board_id"])
     con.commit()
     return back(col["board_id"])
@@ -1525,10 +1536,17 @@ def get_subtask(sid: int) -> tuple:
 
 @app.route("/subtask/<int:sid>", methods=["POST"])
 def edit_subtask(sid):
+    """A sub-task's status is one of its board's columns. In a done column, it is done."""
     _s, c = get_subtask(sid)
     con = db()
+    col = con.execute(
+        "SELECT id, done FROM columns WHERE id = ? AND board_id = ?",
+        (request.form.get("column", type=int), c["board_id"]),
+    ).fetchone()
+    if col is None:
+        abort(400)
     con.execute(
-        "UPDATE subtasks SET done = ? WHERE id = ?", (int(request.form.get("done") == "1"), sid)
+        "UPDATE subtasks SET column_id = ?, done = ? WHERE id = ?", (col["id"], col["done"], sid)
     )
     bump(con, c["board_id"])
     con.commit()

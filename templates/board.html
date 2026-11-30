@@ -85,7 +85,7 @@
   </details>
 </div>
 
-<div class="board" id="board" data-board="{{ b.id }}" data-version="{{ b.version }}" data-check="{{ url_for('board_version', bid=b.id) }}" data-by="{{ by }}">
+<div class="board" id="board" data-board="{{ b.id }}" data-version="{{ b.version }}" data-check="{{ url_for('board_version', bid=b.id) }}" data-text="{{ url_for('board_text', bid=b.id) }}" data-by="{{ by }}">
   <div class="brow head">
     {% for col in cols %}{% set n = per_column.get(col.id, 0) %}
     <div class="colhead col-{{ col.id }}" data-col="{{ col.id }}">
@@ -216,11 +216,12 @@
 
   {% set open_subs = oc.subtasks|rejectattr('done')|list %}{% set done_subs = oc.subtasks|selectattr('done')|list %}
   <h3>Sub-tasks{% if oc.subtasks %} <span class="small">{{ done_subs|length }} of {{ oc.subtasks|length }} done</span>{% endif %}</h3>
-  {% macro sub(s) %}
+  {% set done_col = cols|selectattr('done')|first %}{% set col_ids = cols|map(attribute='id')|list %}
+  {% macro sub(s) %}{% set st = s.column_id if s.column_id in col_ids else ((done_col or cols[-1]).id if s.done else cols[0].id) %}
   <li>
-    <form method="post" action="{{ url_for('edit_subtask', sid=s.id) }}" data-autosubmit>
-      {{ hidden() }}<label class="check"><input type="checkbox" name="done" value="1"{{ ' checked' if s.done }}>
-      <span>{% if s.ref %}<span class="ref">#{{ s.ref }}</span> {% endif %}{{ s.title }}</span></label>
+    <form method="post" action="{{ url_for('edit_subtask', sid=s.id) }}" class="sub" data-autosubmit>
+      {{ hidden() }}<select name="column" class="status col-{{ st }}" aria-label="Status">{% for col in cols %}<option value="{{ col.id }}"{{ ' selected' if col.id == st }}>{{ col.name }}</option>{% endfor %}</select>
+      <span>{% if s.ref %}<span class="ref">#{{ s.ref }}</span> {% endif %}{{ s.title }}</span>
       <button class="nojs">Save</button>
     </form>
     <form method="post" action="{{ url_for('delete_subtask', sid=s.id) }}">{{ hidden() }}<button class="link x" title="Delete the sub-task">×</button></form>

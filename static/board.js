@@ -78,6 +78,7 @@ function quietSave(form) {
 document.addEventListener("change", (e) => {
   const form = e.target.closest("form[data-autosubmit], form.rename");
   if (!form) return;
+  if (e.target.matches("select.status")) e.target.className = "status col-" + e.target.value;
   if (form.matches(QUIET)) quietSave(form);
   else form.requestSubmit();
 });
@@ -309,6 +310,23 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
   }
 });
+
+// Search as you type: a card that does not hold every word typed, or is not the number typed, hides at once.
+// The cards' text comes once, at the first key; after that each key only shows and hides cards.
+const search = document.querySelector(".search input[name=q]");
+let texts;
+search?.addEventListener("input", async () => {
+  texts ??= fetch(board.dataset.text, { credentials: "same-origin" }).then((r) => r.json()).catch(() => ({}));
+  const all = await texts;
+  const q = search.value.toLowerCase().trim().replace(/^#/, "");
+  const words = q.split(/\s+/).filter(Boolean);
+  for (const tile of board.querySelectorAll(".tile")) {
+    const [ref, text] = all[tile.dataset.card] || ["", tile.textContent.toLowerCase()];
+    tile.hidden = !(words.every((w) => text.includes(w)) || ref === q);
+  }
+});
+// Enter keeps the cards on the page; only a page that came with a search asks the server again.
+search?.form.addEventListener("submit", (e) => search.defaultValue || e.preventDefault());
 
 // When the tab comes back, ask once whether the board changed while it was away.
 document.addEventListener("visibilitychange", async () => {
