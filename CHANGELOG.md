@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0 (2026-12-04)
+
+- The way up to the town: on a workspace linked to a town, the header shows the town's name as a link.
+  The admin may add the address of the team's own page there. The header then reads town, team, Board.
+
 ## 0.17.0 (2026-11-30)
 
 - A sub-task has a status: one of the board's columns, picked from a list on the card.

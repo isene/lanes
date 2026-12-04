@@ -514,6 +514,15 @@ def test_a_card_goes_up_to_the_town_and_news_and_tasks_come_back(monkeypatch):
     assert "Risk R-9 added" in page and "<button>Send</button>" in page  # it is still to be sent
     other_auth = {"Authorization": f"Bearer {other_key}"}
     assert client.post(f"/api/town/{other}", json=note, headers=other_auth).status_code == 404
+    # The way up: the header names the town, and the team's page there once the admin gave its address
+    page = ada.get(f"/b/{bid}").data.decode()
+    assert '<a href="https://town.example" title="Up to IT desk">IT desk</a>' in page and ">Board</a>" not in page
+    post(ada, f"/admin/w/{wid}/town", **town_form, town_links=links, town_home="javascript:alert(1)")
+    assert "town.example/team" not in ada.get(f"/b/{bid}").data.decode()
+    post(ada, f"/admin/w/{wid}/town", **town_form, town_links=links, town_home="https://town.example/team")
+    page = ada.get(f"/b/{bid}").data.decode()
+    assert 'href="https://town.example/team" title="The team\'s page in IT desk"' in page
+    assert f'<a href="/b/{bid}" title="Back to the board">Board</a>' in page
     # The town takes a card as one of its kinds; the kind goes up with it, and no other is taken
     post(ada, f"/admin/w/{wid}/town", **town_form, town_kinds=" RfC,, Deviation ")
     page = ada.get(f"/b/{bid}?card={new}").data.decode()

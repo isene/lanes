@@ -14,7 +14,9 @@
 <header{% if tint %} class="tinted"{% endif %}>
   <nav class="crumbs">
     <a class="brand" href="{{ url_for('home') }}"><img src="{{ host_emblem or url_for('static', filename='logo.svg') }}" alt=""><span class="wide">lanes</span></a>
-    {% if crumb %}<span class="sep">/</span><a class="wslink" href="{{ crumb.href }}" title="Back to the board">{{ ws_logo(crumb.w) }}<span class="wsname">{{ crumb.w.name }}</span></a>{% endif %}
+    {% if crumb and crumb.w.town_url %}<span class="sep">/</span><a href="{{ crumb.w.town_url }}" title="Up to {{ crumb.w.town_name or 'the town' }}">{{ crumb.w.town_name or 'The town' }}</a>{% endif %}
+    {% if crumb and crumb.w.town_url and crumb.w.town_home %}<span class="sep">/</span><a class="wslink" href="{{ crumb.w.town_home }}" title="The team's page in {{ crumb.w.town_name or 'the town' }}">{{ ws_logo(crumb.w) }}<span class="wsname">{{ crumb.w.name }}</span></a><span class="sep">/</span><a href="{{ crumb.href }}" title="Back to the board">Board</a>
+    {% elif crumb %}<span class="sep">/</span><a class="wslink" href="{{ crumb.href }}" title="Back to the board">{{ ws_logo(crumb.w) }}<span class="wsname">{{ crumb.w.name }}</span></a>{% endif %}
     {% block crumbs %}{% endblock %}
   </nav>
   {% if me %}

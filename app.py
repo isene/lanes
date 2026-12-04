@@ -37,7 +37,7 @@ from markupsafe import Markup, escape
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
-__version__ = "0.17.0"
+__version__ = "0.18.0"
 
 ROOT = Path(__file__).resolve().parent
 
@@ -203,6 +203,7 @@ def init_db() -> None:
             ("workspaces", "town_links", "TEXT NOT NULL DEFAULT ''"),  # links on each card
             ("workspaces", "town_kinds", "TEXT NOT NULL DEFAULT ''"),  # what a card may become there
             ("subtasks", "column_id", "INTEGER"),  # the sub-task's status: a column of its board
+            ("workspaces", "town_home", "TEXT NOT NULL DEFAULT ''"),  # the team's own page at the town
         ):
             if col not in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
                 con.execute(f"ALTER TABLE {table} ADD COLUMN {col} {kind}")
@@ -1776,11 +1777,16 @@ def workspace_town(wid):
     if url and not web(url):
         flash("The town's address starts with https://")
         return redirect(back)
+    home = f.get("town_home", "").strip()
+    if home and not web(home):
+        flash("The address of the team's page starts with https://")
+        return redirect(back)
     links = "\n".join(x.strip() for x in f.get("town_links", "").splitlines() if x.strip())[:2000]
     kinds = ", ".join(k.strip() for k in f.get("town_kinds", "").split(",") if k.strip())[:500]
     con.execute(
-        "UPDATE workspaces SET town_name = ?, town_url = ?, town_links = ?, town_kinds = ? WHERE id = ?",
-        (f.get("town_name", "").strip(), url, links, kinds, wid),
+        "UPDATE workspaces SET town_name = ?, town_url = ?, town_home = ?, town_links = ?, town_kinds = ?"
+        " WHERE id = ?",
+        (f.get("town_name", "").strip(), url, home, links, kinds, wid),
     )
     if f.get("town_key", "").strip():
         con.execute("UPDATE workspaces SET town_key = ? WHERE id = ?", (f["town_key"].strip(), wid))
@@ -2094,7 +2100,7 @@ def admin():
     spaces = (
         db()
         .execute(
-            "SELECT w.id, w.name, w.town_name, w.town_url, w.town_links, w.town_kinds, w.key_hash != '' AS has_key,"
+            "SELECT w.id, w.name, w.town_name, w.town_url, w.town_home, w.town_links, w.town_kinds, w.key_hash != '' AS has_key,"
             " (SELECT COUNT(*) FROM members m WHERE m.workspace_id = w.id) AS size,"
             " (SELECT group_concat(u.name, ', ') FROM members m JOIN users u ON u.id = m.user_id"
             " WHERE m.workspace_id = w.id AND m.chief) AS chiefs FROM workspaces w ORDER BY w.name"
@@ -2210,7 +2216,7 @@ def export(con: sqlite3.Connection, wid: int, path: str) -> str:
     )
     con.execute(
         "UPDATE out.workspaces SET moved_to = '', town_name = '', town_url = '', town_key = '',"
-        " key_hash = '', town_links = '', town_kinds = ''"
+        " key_hash = '', town_home = '', town_links = '', town_kinds = ''"
     )
     con.commit()
     con.execute("DETACH DATABASE out")

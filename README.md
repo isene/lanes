@@ -140,6 +140,7 @@ A workspace can send cards to another program, here called the town, such as a
 company's help desk. The admin page links a workspace to a town: its name, its
 address and the key it gave. "Save and make a key for the town" shows, once, the
 address and key the town calls back with.
+The header then links up to the town, and to the team's own page there when the admin gave its address.
 
 - Up: "Send to <town>" in a card posts `{ref, title, body}` to `<town>/api/tickets`
   with `Authorization: Bearer <the town's key>`. The ref is `card-<id>`.
