@@ -523,6 +523,9 @@ def test_a_card_goes_up_to_the_town_and_news_and_tasks_come_back(monkeypatch):
     page = ada.get(f"/b/{bid}").data.decode()
     assert 'href="https://town.example/team" title="The team\'s page in IT desk"' in page
     assert f'<a href="/b/{bid}" title="Back to the board">Board</a>' in page
+    # the town's own address may be one only lanes reaches; the link then goes to the top of the page's site
+    post(ada, f"/admin/w/{wid}/town", **town_form, town_links=links, town_home="https://web.example/team")
+    assert '<a href="https://web.example" title="Up to IT desk">' in ada.get(f"/b/{bid}").data.decode()
     # The town takes a card as one of its kinds; the kind goes up with it, and no other is taken
     post(ada, f"/admin/w/{wid}/town", **town_form, town_kinds=" RfC,, Deviation ")
     page = ada.get(f"/b/{bid}?card={new}").data.decode()

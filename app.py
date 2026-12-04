@@ -37,7 +37,7 @@ from markupsafe import Markup, escape
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
-__version__ = "0.18.0"
+__version__ = "0.18.1"
 
 ROOT = Path(__file__).resolve().parent
 
@@ -1631,6 +1631,14 @@ def town_links(w: sqlite3.Row, c: sqlite3.Row) -> list[tuple[str, str]]:
         if label.strip() and web(url):
             out.append((label.strip(), url))
     return out
+
+
+@app.template_global()
+def town_top(w: sqlite3.Row) -> str:
+    """Where the header's link to the town goes: the top of the site the team's page is on. The
+    town's own address may be one only lanes can reach, so it is used when no page is given."""
+    m = re.match(r"https?://[^/]+", w["town_home"] or "")
+    return m[0] if m else w["town_url"]
 
 
 @app.template_global()

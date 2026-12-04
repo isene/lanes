@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.1 (2026-12-04)
+
+- The header's link to the town goes to the top of the site the team's page is on. The town's own
+  address may be one only lanes can reach, and a browser could not open it.
+
 ## 0.18.0 (2026-12-04)
 
 - The way up to the town: on a workspace linked to a town, the header shows the town's name as a link.
